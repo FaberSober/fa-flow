@@ -1,6 +1,9 @@
 package com.faber.api.flow.form.entity;
 
 import java.util.Map;
+import com.faber.api.base.icon.FaIcon;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 
 import com.alibaba.excel.annotation.ExcelProperty;
 import com.alibaba.excel.annotation.write.style.ColumnWidth;
@@ -59,7 +62,18 @@ public class FlowForm extends BaseDelEntity {
     private Integer sort;
 
     @ExcelProperty("图标")
-    private String icon;
+    @TableField(typeHandler = UniversalJsonTypeHandler.class)
+    private FaIcon icon;
+
+    @JsonIgnore
+    @TableField(exist = false)
+    private boolean iconProvided;
+
+    @JsonSetter("icon")
+    public void setIconFromJson(FaIcon icon) {
+        this.icon = icon;
+        this.iconProvided = true;
+    }
 
     @ExcelProperty("表名")
     private String tableName;

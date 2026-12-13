@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.faber.api.base.icon.IconValidator;
 import com.faber.api.flow.form.entity.FlowForm;
 import com.faber.api.flow.form.entity.FlowFormTable;
 import com.faber.api.flow.form.mapper.FlowFormMapper;
@@ -51,6 +53,55 @@ import jakarta.annotation.Resource;
  */
 @Service
 public class FlowFormBiz extends BaseBiz<FlowFormMapper,FlowForm> implements FaFlowService {
+
+    @Resource IconValidator iconValidator;
+
+    @Override
+    protected void saveBefore(FlowForm entity) {
+        iconValidator.validate(entity.getIcon());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateById(FlowForm entity) {
+        boolean saved = super.updateById(entity);
+        if (saved) clearIconIfRequested(entity);
+        return saved;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean saveOrUpdate(FlowForm entity) {
+        saveBefore(entity);
+        boolean saved = super.saveOrUpdate(entity);
+        if (saved) clearIconIfRequested(entity);
+        return saved;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateBatchById(Collection<FlowForm> entities, int batchSize) {
+        entities.forEach(this::saveBefore);
+        boolean saved = super.updateBatchById(entities, batchSize);
+        if (saved) entities.forEach(this::clearIconIfRequested);
+        return saved;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean saveOrUpdateBatch(Collection<FlowForm> entities, int batchSize) {
+        entities.forEach(this::saveBefore);
+        boolean saved = super.saveOrUpdateBatch(entities, batchSize);
+        if (saved) entities.forEach(this::clearIconIfRequested);
+        return saved;
+    }
+
+    private void clearIconIfRequested(FlowForm entity) {
+        // 配置页局部更新不传 icon，只有显式提交 null 才清空。
+        if (entity.isIconProvided() && entity.getIcon() == null) {
+            lambdaUpdate().eq(FlowForm::getId, entity.getId()).set(FlowForm::getIcon, null).update();
+        }
+    }
 
     @Resource DataSource dataSource;
     @Resource FlowFormTableBiz flowFormTableBiz;

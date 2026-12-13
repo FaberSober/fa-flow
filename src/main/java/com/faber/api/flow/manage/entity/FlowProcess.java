@@ -3,7 +3,12 @@ package com.faber.api.flow.manage.entity;
 import com.alibaba.excel.annotation.ExcelProperty;
 import com.alibaba.excel.annotation.write.style.ColumnWidth;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.faber.api.base.icon.FaIcon;
+import com.faber.core.config.mybatis.handler.UniversalJsonTypeHandler;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.faber.api.flow.manage.enums.FlowProcessFormTypeEnum;
 import com.faber.core.annotation.FaModalName;
@@ -24,7 +29,7 @@ import java.math.BigDecimal;
  * @date 2025-08-23 14:10:49
  */
 @FaModalName(name = "FLOW-流程定义")
-@TableName("flow_process")
+@TableName(value = "flow_process", autoResultMap = true)
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class FlowProcess extends BaseDelEntity {
@@ -51,7 +56,18 @@ public class FlowProcess extends BaseDelEntity {
     private String processName;
 
     @ExcelProperty("图标")
-    private String processIcon;
+    @TableField(typeHandler = UniversalJsonTypeHandler.class)
+    private FaIcon processIcon;
+
+    @JsonIgnore
+    @TableField(exist = false)
+    private boolean processIconProvided;
+
+    @JsonSetter("processIcon")
+    public void setProcessIconFromJson(FaIcon processIcon) {
+        this.processIcon = processIcon;
+        this.processIconProvided = true;
+    }
 
     @ExcelProperty("类型")
     private String processType;

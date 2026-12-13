@@ -32,6 +32,7 @@ import com.faber.api.flow.form.entity.FlowForm;
 import com.faber.api.flow.form.enums.FlowFormStatusEnum;
 import com.faber.api.flow.form.enums.FlowFormTypeEnum;
 import com.faber.api.flow.form.vo.config.FlowFormDataConfig;
+import com.faber.api.base.icon.IconValidator;
 import com.faber.api.flow.manage.entity.FlowProcess;
 import com.faber.api.flow.manage.enums.FlowProcessFormTypeEnum;
 import com.faber.api.flow.manage.mapper.FlowProcessMapper;
@@ -68,9 +69,15 @@ public class FlowProcessBiz extends BaseBiz<FlowProcessMapper, FlowProcess> {
             "applyuserid", "applicantid", "ownerid", "createuserid", "creatorid", "userid");
     private static final String START_BUSINESS_KEY_PREFIX = "flow-start:";
 
+    @Resource IconValidator iconValidator;
     @Resource FlowLongEngine flowLongEngine;
     @Resource FlowFormBiz flowFormBiz;
     @Resource FaRedisUtils faRedisUtils;
+
+    @Override
+    protected void saveBefore(FlowProcess entity) {
+        iconValidator.validate(entity.getProcessIcon());
+    }
 
     public FlowProcess getByKey(String key) {
         return lambdaQuery()
@@ -143,7 +150,12 @@ public class FlowProcessBiz extends BaseBiz<FlowProcessMapper, FlowProcess> {
         binding.setFormType(entity.getFormType() == null ? stored.getFormType() : entity.getFormType());
         binding.setFormId(entity.getFormId() == null ? stored.getFormId() : entity.getFormId());
         validateFormBinding(binding);
-        return super.updateById(entity);
+        boolean saved = super.updateById(entity);
+        // 启停流程仅提交状态，只有显式传入 null 时才清除图标。
+        if (saved && entity.isProcessIconProvided() && entity.getProcessIcon() == null && stored.getProcessIcon() != null) {
+            lambdaUpdate().eq(FlowProcess::getId, stored.getId()).set(FlowProcess::getProcessIcon, null).update();
+        }
+        return saved;
     }
 
     private void validateFormBinding(FlowProcess process) {
